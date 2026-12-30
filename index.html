@@ -1,0 +1,159 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pigeon égaré : bague QR</title><meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--b:#1d8fca;--c:#e8f6fd;--t:#15293b}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--t);font:16px/1.45 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:2px solid var(--b)}
+header img{width:48px;height:48px;border-radius:50%}#pro{margin-left:auto;border-radius:50%;width:40px;height:40px;padding:8px}
+main{max-width:720px;margin:auto;padding:16px}h1{font-size:1.4rem}
+button,.btn{font:inherit;font-weight:600;background:var(--b);color:#fff;border:1px solid var(--b);border-radius:20px;padding:8px 14px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center;text-decoration:none}
+.o{background:#fff;color:var(--t)}svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid #bfd3df;border-radius:8px;background:#fff}
+input:focus{outline:2px solid var(--b)}label{display:block;margin:10px 0;font-weight:600}label input[type=checkbox]{width:auto}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:520px){.g{grid-template-columns:1fr}}
+dt{font-size:.85rem;color:#587084}dd{margin:0 0 10px;font-weight:700;font-size:1.15rem}
+.ph{border:3px solid var(--b);border-radius:14px;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;background:var(--c)}.ph img{width:100%;height:100%;object-fit:contain}
+.badge{background:var(--c);border:1px solid var(--b);border-radius:20px;padding:4px 10px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #dde8ee;padding:8px 0;align-items:center}
+dialog{border:2px solid var(--b);border-radius:14px;max-width:340px}
+.sheet{display:grid;grid-template-columns:repeat(4,50mm);grid-auto-rows:28.5mm;width:200mm;background:#fff;color:#000}
+.tag{border:.2mm dashed #555;display:flex;align-items:center;gap:1.5mm;padding:2mm;overflow:hidden}
+.qr{width:23mm;height:23mm;flex:none}.qr svg{width:100%;height:100%}
+.tx{flex:1;min-width:0;text-align:center;font:700 7pt/1.3 Arial;overflow-wrap:anywhere}.tx img{width:9mm;height:9mm;display:block;margin:auto}
+#prev{overflow:auto}
+@media print{@page{size:A4;margin:5mm}header,.np{display:none!important}main{max-width:none;padding:0}#prev{overflow:visible}.sheet{break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}.sheet:last-child{break-after:auto}}
+#dl{font-size:.85rem;padding:5px 10px}#cx{margin-left:auto;color:#1d4ed8;font-weight:600;white-space:nowrap}#pro{margin-left:0!important;flex:none}
+.hi{font:700 1.5rem/1.3 Poppins,system-ui,sans-serif;color:#0f172a;margin:4px 0;animation:in .6s ease-out both}.hi b{color:#0ea5e9}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.home{margin-top:48px}canvas{max-width:100%}.sheet{display:block;width:200mm;background:#fff}.sheet>div{display:grid;grid-template-columns:repeat(8,22mm);grid-auto-rows:6.5mm;gap:1.5mm 2mm;justify-content:center}.sheet svg{display:block;width:22mm;height:6.5mm}.cal{width:50mm;border-top:.3mm solid #000;font:5pt Arial;margin:0 0 1mm 4mm}
+@media screen{:root{--b:#0EA5E9;--c:#1e293b;--t:#fff;color-scheme:dark}body{background:#0F172A;color:#fff}input,select,.o,dialog{background:#1e293b;color:#fff;border-color:#475569}.hi,.hi b{color:#fff}.hi b{color:#38bdf8}#cx{color:#38bdf8}dt,.note{color:#94a3b8}.li{border-color:#334155}button:not(.o),.btn:not(.o){color:#0F172A}}.note{font-size:.85rem}
+</style></head><body>
+<header><img src="icon-192.png" alt="Global Pigeon Tracking">
+<button id="dl"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Téléchargement</button>
+<a id="cx" href="#">Connexion</a><button id="pro" class="o" aria-label="Profil"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button></header>
+<main id="app">Chargement…</main>
+<dialog id="dlg"></dialog>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+// À REMPLACER : Console Firebase > Paramètres du projet > Votre application Web
+const CONFIG={apiKey:"AIzaSyCZJNi8_8VsdIvDyt-sZssCEXnW5LCX_5M",authDomain:"global-pigeon-tracking-9b3b7.firebaseapp.com",databaseURL:"https://global-pigeon-tracking-9b3b7-default-rtdb.europe-west1.firebasedatabase.app",projectId:"global-pigeon-tracking-9b3b7",appId:"1:1025293308461:web:216a472a4d8dcd39fd5ea4"};
+const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const Q=new URLSearchParams(location.search),P=decodeURIComponent(location.pathname.slice(1)),ID=Q.get('ring')??Q.get('bague')??(P&&P!=='index.html'&&![...Q].length?P.toUpperCase():null),okId=s=>/^[A-Za-z0-9_-]{1,30}$/.test(s);
+let db,user=null,admin=false,prompt_=null;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e});
+function box(h){dlg.innerHTML=h+'<form method="dialog" class="row"><button class="o">Fermer</button></form>';dlg.showModal()}
+$('#dl').onclick=()=>{if(prompt_){prompt_.prompt();prompt_=null}else box('<b>Installer l’application</b><p>iPhone (Safari) : Partager, puis « Sur l’écran d’accueil ».</p><p>Android (Chrome) : menu ⋮, puis « Installer l’application ».</p>')};
+const login=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert('Connexion impossible : '+e.message));
+// Plus tard (iCloud/Apple) : signInWithPopup(new firebase.auth.OAuthProvider('apple.com'))
+$('#cx').onclick=e=>{e.preventDefault();$('#pro').onclick()};
+$('#pro').onclick=()=>{if(!user)return login();box(`<p>${esc(user.email)}</p><div class="row"><a class="btn" href="/?mes=1">Mes pigeons</a>${admin?'<a class="btn" href="/?admin=1">Admin</a>':''}<button onclick="firebase.auth().signOut()">Se déconnecter</button></div>`)};
+const get=async p=>(await db.ref(p).get()).val();
+const hash=async(id,pin)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id+':'+pin)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function photo(f){const i=await createImageBitmap(f),k=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
+const F=(n,l,v='',x='required maxlength="60"')=>`<label>${l}<input name="${n}" value="${esc(v)}" ${x}></label>`;
+const fields=d=>F('loft','Nom du loft',d.loft)+F('matricule','Matricule',d.matricule)+`<label>Sexe<select name="sexe">${['Mâle','Femelle','Inconnu'].map(s=>`<option ${d.sexe===s?'selected':''}>${s}</option>`).join('')}</select></label>`+F('lignee','Lignée',d.lignee,'maxlength="60"')+F('whatsapp','WhatsApp du propriétaire (avec indicatif, ex. 221…)',d.whatsapp,'required inputmode="tel" pattern="[+0-9 ]{8,20}"')+F('photo','Photo du pigeon','','type="file" accept="image/*"');
+async function values(f,old){const o={};for(const k of['loft','matricule','sexe','lignee'])o[k]=f[k].value.trim();o.whatsapp=f.whatsapp.value.replace(/\D/g,'');const p=f.photo.files[0];o.photo=p?await photo(p):old||'';return o}
+function onSubmit(fn){const f=$('#f');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await fn(f)}catch(x){alert('Action refusée : '+x.message);b.disabled=false}}}
+
+let tracked=false;
+// Seul l'identifiant de la bague est envoyé ; tout le reste se passe côté serveur
+function track(){if(tracked)return;tracked=true;fetch('/.netlify/functions/scan-alert',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ringId:ID})}).catch(()=>{})}
+const badge=(l,p)=>(l?`<span class="badge">Dernier signalement : ${esc(new Date(l.timestamp).toLocaleString('fr-FR'))}, ${esc(l.approxLocation)}</span>`:'<span class="badge">Aucun signalement</span>')+(p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)?` <a class="btn o" target="_blank" rel="noopener" href="https://maps.google.com/?q=${p.lat},${p.lon}">Position partagée</a>`:'');
+async function dashboard(){
+ const [last,uid,p]=await Promise.all(['lastScan','ownerUid','lastPosition'].map(k=>get(`rings/${ID}/${k}`).catch(()=>null)));
+ const on=uid===user.uid,el=$('#dash');
+ el.innerHTML=`<div class="row">${badge(last,p)}</div><button id="al" class="o">${on?'Désactiver les alertes e-mail':'Recevoir les alertes sur '+esc(user.email)}</button>`;
+ $('#al').onclick=()=>db.ref().update({[`rings/${ID}/ownerEmail`]:on?null:user.email,[`rings/${ID}/ownerUid`]:on?null:user.uid}).then(dashboard).catch(e=>alert('Refusé : '+e.message));
+}
+async function fiche(){
+ if(!okId(ID))return app.textContent='Numéro de bague non valide.';
+ const [d,stock]=await Promise.all([get('fiches/'+ID),get('bagues/'+ID)]);
+ if(!d){
+  if(!stock)return app.innerHTML=`<h1>Bague ${esc(ID)} inconnue</h1><p>Vérifiez le numéro ou contactez l’administrateur.</p>`;
+  if(!user){app.innerHTML=`<h1>Bague ${esc(ID)} libre</h1><p>Connectez-vous pour l’activer.</p><button id="in">Se connecter avec Google</button>`;return $('#in').onclick=login}
+  app.innerHTML=`<h1>Activer la bague ${esc(ID)}</h1><form id="f">${fields({})}${F('pin','Code PIN de sécurité (8 à 20 caractères)','','type="password" required minlength="8" maxlength="20" autocomplete="new-password"')}<button>Activer la bague</button></form>`;
+  return onSubmit(async f=>{const o=await values(f);await db.ref().update({['fiches/'+ID]:{...o,ownerUid:user.uid,competition:false},[`secrets/${ID}/hash`]:await hash(ID,f.pin.value),['bagues/'+ID]:'active'});fiche()});
+ }
+ const mine=user&&d.ownerUid===user.uid,wa=m=>`https://wa.me/${String(d.whatsapp).replace(/\D/g,'')}?text=${encodeURIComponent(m)}`;
+ const img=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d.photo)?`<img src="${d.photo}" alt="Photo du pigeon">`:'<span>Pas de photo</span>';
+ app.innerHTML=`<h1>Bague ${esc(ID)}</h1><div class="g"><dl><dt>Loft</dt><dd>${esc(d.loft)}</dd><dt>Matricule</dt><dd>${esc(d.matricule)}</dd><dt>Sexe</dt><dd>${esc(d.sexe)}</dd><dt>Lignée</dt><dd>${esc(d.lignee||'Non renseignée')}</dd>${d.competition?'<span class="badge">Compétition en cours</span>':''}</dl><div class="ph">${img}</div></div>
+ <p>Vous avez trouvé ce pigeon ? Prévenez son propriétaire.</p><div class="row"><a class="btn o" target="_blank" rel="noopener" href="${esc(wa(`Bonjour, j’ai trouvé votre pigeon (bague ${ID}, matricule ${d.matricule}).`))}"><svg class="i" viewBox="0 0 24 24" style="color:#25a858"><path d="M3 21l1.6-5A9 9 0 1 1 8 19.400zM8.5 8c0 4 3.500 7.500 7.500 7.500l1-2-2.500-1-1 1q-2-1-3-3l1-1-1-2.500z"/></svg>WhatsApp</a>
+ <button id="geo" class="o"><svg class="i" viewBox="0 0 24 24" style="color:#d62f2f"><path d="M12 22s7-7 7-13a7 7 0 0 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg>Partager ma position exacte</button></div><div id="dash"></div>${mine?'':'<p class="note">À l’ouverture de cette page, le propriétaire est informé du scan : date, ville approximative (selon votre connexion) et type d’appareil.</p>'}<div id="ed"></div>`;
+ if(mine)dashboard();else track(d);
+ $('#geo').onclick=()=>navigator.geolocation.getCurrentPosition(async p=>{await db.ref(`rings/${ID}/lastPosition`).set({lat:p.coords.latitude,lon:p.coords.longitude,timestamp:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});location.href=wa(`Pigeon ${ID} trouvé ici : https://maps.google.com/?q=${p.coords.latitude},${p.coords.longitude}`)},()=>alert('Position indisponible. Autorisez la localisation puis réessayez.'),{enableHighAccuracy:true,timeout:15000});
+ const ed=$('#ed');
+ if(mine||admin){
+  ed.innerHTML=`<h2>Modifier la fiche</h2><form id="f">${fields(d)}<label><input type="checkbox" name="comp" ${d.competition?'checked':''}> Compétition en cours</label><button>Enregistrer</button></form>`;
+  onSubmit(async f=>{await db.ref('fiches/'+ID).update({...await values(f,d.photo),competition:f.comp.checked});fiche()});
+ }else if(user){
+  ed.innerHTML=`<details><summary>Je suis le propriétaire (code PIN)</summary><form id="f">${F('pin','Code PIN','','type="password" required')}<button>Récupérer ma fiche</button></form></details>`;
+  onSubmit(async f=>{const r=db.ref(`secrets/${ID}/preuves/${user.uid}`);await r.set(await hash(ID,f.pin.value));await db.ref(`fiches/${ID}/ownerUid`).set(user.uid);await r.remove();fiche()});
+ }
+}
+async function mes(){
+ if(!user)return app.innerHTML='<p>Connectez-vous avec le bouton Profil pour voir vos pigeons.</p>';
+ const v=(await db.ref('fiches').orderByChild('ownerUid').equalTo(user.uid).get()).val()||{};
+ const seen={};await Promise.all(Object.keys(v).map(async i=>seen[i]=await get(`rings/${i}/lastScan`).catch(()=>null)));
+ app.innerHTML='<h1>Mes pigeons</h1>'+(Object.entries(v).map(([i,d])=>`<div class="li"><span><b>${esc(i)}</b> ${esc(d.loft)}${d.competition?' <span class="badge">En compétition</span>':''}<br>${badge(seen[i])}</span><a class="btn" href="/?bague=${esc(i)}">Modifier</a></div>`).join('')||'<p>Aucun pigeon. Scannez une bague libre pour l’activer.</p>');
+}
+async function panel(){
+ if(!admin)return app.innerHTML=`<p>Accès réservé à l’administrateur.</p>${user?`<p>Votre UID : <code>${esc(user.uid)}</code></p>`:'<p>Connectez-vous avec le bouton Profil.</p>'}`;
+ app.innerHTML=`<div class="np"><h1>Planches QR</h1><div class="g">${F('pre','Préfixe (ex. GPT)','GPT','maxlength="20"')}${F('url','Adresse du site',location.origin+'/')}${F('a','Du numéro','261','type="number"')}${F('z','Au numéro','300','type="number"')}</div><label>Modèle<select id="mod"><option value="g">QR à gauche</option><option value="d">QR à droite</option><option value="c">Compact</option><option value="s">Bandeau sombre</option></select></label><label>Drapeau<select id="fl"><option value="">Aucun</option><option value="SN">Sénégal</option><option value="ML">Mali</option><option value="CI">Côte d’Ivoire</option><option value="FR">France</option><option value="BE">Belgique</option></select></label><p>Aperçu agrandi : étiquette à plat, puis sur la bague.</p><p id="qi"></p><div id="one"></div><canvas id="cv" width="360" height="200"></canvas><div class="row"><button id="gen">Créer les bagues et la planche</button><button id="pr" class="o">Imprimer / Exporter PDF</button></div><p>À l’impression : échelle 100 %, sans en-têtes ni pieds de page.</p></div><div id="prev"></div><div class="np"><h2>Stock</h2><input id="s" placeholder="Rechercher une bague"><div id="st"></div></div>`;
+ let all={};
+ $('#mod').onchange=$('#fl').onchange=()=>{preview();$('#prev').innerHTML=''};document.querySelectorAll('[name=pre],[name=a],[name=url]').forEach(e=>e.oninput=()=>{preview();$('#prev').innerHTML=''});preview();
+ const list=()=>{const q=$('#s').value.toLowerCase(),k=Object.keys(all).filter(i=>i.toLowerCase().includes(q));$('#st').innerHTML=`<p>${k.length} bague(s)${k.length>100?', 100 affichées':''}</p>`+k.slice(0,100).map(i=>`<div class="li"><a href="/?bague=${esc(i)}">${esc(i)}</a><span>${all[i]==='active'?`Activée <button data-r="${esc(i)}">Réinitialiser</button>`:'Libre'}</span></div>`).join('')};
+ const load=async()=>{all=await get('bagues')||{};list()};
+ $('#s').oninput=list;load();
+ $('#st').onclick=async e=>{const i=e.target.dataset.r;if(i&&confirm(`Effacer la fiche de la bague ${i} ?`)){await db.ref().update({['fiches/'+i]:null,['secrets/'+i]:null,['bagues/'+i]:'libre',['rings/'+i]:null,['scans/'+i]:null});load()}};
+ $('#pr').onclick=()=>print();
+ $('#gen').onclick=async()=>{
+  const v=n=>document.querySelector(`[name=${n}]`).value.trim(),a=+v('a'),z=+v('z'),ids=[];
+  for(let n=a;n<=z&&ids.length<=1000;n++)ids.push(v('pre')+n);
+  if(!ids.length||ids.length>1000||!ids.every(okId))return alert('Plage non valide (1 à 1000 bagues ; lettres, chiffres, - et _).');
+  await load();const add={};ids.forEach(i=>{if(!all[i])add[i]='libre'});
+  if(Object.keys(add).length)await db.ref('bagues').update(add);
+  let h='';for(let p=0;p<ids.length;p+=280)h+='<div class="sheet"><div class="cal">Contrôle : ce trait doit mesurer 50 mm</div><div>'+ids.slice(p,p+280).map(i=>label(i,'/icon-192.png')).join('')+'</div></div>';
+  $('#prev').innerHTML=h;load()};
+}
+const FL={SN:['#00853f','#fdef42','#e31b23'],ML:['#14b53a','#fcd116','#ce1126'],CI:['#f77f00','#fff','#009e60'],FR:['#002395','#fff','#ed2939'],BE:['#000','#fdda24','#ef3340']};
+function label(id,logo){
+ const m=$('#mod').value,f=FL[$('#fl').value],base=document.querySelector('[name=url]').value.trim().replace(/\/?$/,'/');
+ const short=/^[A-Z0-9-]+$/.test(id),url=short?(base+id).toUpperCase():base+'?bague='+id,make=e=>{const c=qrcode(0,e);c.addData(url,/^[A-Z0-9 $%*+\-.\/:]+$/.test(url)?'Alphanumeric':'Byte');c.make();return c};
+ let q=make('M');const low=make('L');if(low.getModuleCount()<q.getModuleCount())q=low;
+ const n=q.getModuleCount(),qx=m==='d'?156:3,x=m==='d'?4:76,dark=m==='s',ink=dark?'#fff':'#0f172a';let p='';
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c} ${r}h1v1h-1z`;
+ const t=(tx,X,Y,z,w,extra='')=>`<text x="${X}" y="${Y}" font-size="${z}" ${tx.length*z*.65>w?`textLength="${w}" lengthAdjust="spacingAndGlyphs"`:''} ${extra}>${esc(tx)}</text>`;
+ const img=(X,Y,z)=>`<circle cx="${X+z/2}" cy="${Y+z/2}" r="${z/2}" fill="#fff"/><image href="${logo}" x="${X}" y="${Y}" width="${z}" height="${z}"/>`;
+ const sx=m==='d'?153:68;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 65" width="880" height="260" font-family="Arial" font-weight="bold"><rect x=".5" y=".5" width="219" height="64" fill="${dark?'#0f172a':'#fff'}" stroke="#999"/><rect x="${qx-2}" y="1" width="65" height="63" fill="#fff"/><path shape-rendering="crispEdges" transform="translate(${qx} 2) scale(${61/n})" d="${p}" fill="#000"/><g fill="${ink}">${t('SCAN ME',0,0,8,50,`transform="translate(${sx} 32.5) rotate(-90)" text-anchor="middle" dy="3"`)}${
+ m==='c'?t(id,x,35,34,f?108:106)+img(186,19,30)+t('GLOBAL PIGEON TRACKING',x,55,10,138)
+ :t(id,x,33,30,f?116:138)+img(x,39,23)+t('GLOBAL PIGEON TRACKING',x+26,54,10,112)}</g>${f?`<g transform="translate(198 4)">${f.map((c,i)=>`<rect x="${i*6}" width="6" height="12" fill="${c}"/>`).join('')}${$('#fl').value==='SN'?'<text x="9" y="9.5" font-size="9" text-anchor="middle" fill="#00853f">★</text>':''}</g>`:''}</svg>`;
+}
+let logoData;
+async function preview(){
+ if(!logoData){const i=new Image();i.src='/icon-192.png';await i.decode();const c=document.createElement('canvas');c.width=c.height=96;c.getContext('2d').drawImage(i,0,0,96,96);logoData=c.toDataURL()}
+ const v=n=>document.querySelector(`[name=${n}]`).value.trim();
+ const mm=+/scale\(([\d.]+)/.exec(label(v('pre')+v('a'),logoData))[1]/10;
+ $('#qi').textContent=`Taille d’un carré du QR : ${mm.toFixed(2).replace('.',',')} mm. ${mm>=.24?'Correct, à vérifier par un essai.':'Petit : choisissez une adresse plus courte.'}`;
+ const svg=label(v('pre')+v('a'),logoData),im=new Image();
+ $('#one').innerHTML=svg.replace('width="880" height="260"','width="100%"');
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();
+ const g=$('#cv').getContext('2d'),R=84,H=160,L=440;g.clearRect(0,0,360,200);
+ [[90,0],[270,L-2*R]].forEach(([cx,start],k)=>{
+  const gr=g.createLinearGradient(cx-R,0,cx+R,0);gr.addColorStop(0,'#0b4a86');gr.addColorStop(.5,'#2487d8');gr.addColorStop(1,'#0b4a86');
+  g.fillStyle=gr;g.fillRect(cx-R,20,2*R,H);g.beginPath();g.ellipse(cx,20+H,R,13,0,0,Math.PI);g.fill();
+  g.beginPath();g.ellipse(cx,20,R,13,0,0,7);g.fill();g.fillStyle='#072f57';g.beginPath();g.ellipse(cx,20,R-9,9,0,0,7);g.fill();
+  for(let x=-R+1;x<R;x++){const a=Math.asin(x/R),s=(k?start+R:R)+R*a;if(s>=0&&s<L)g.drawImage(im,s*2,0,2,260,cx+x,35+13*(Math.cos(a)-1),1.5,130)}
+ });
+}
+const route=()=>(ID!==null?fiche():Q.has('admin')?panel():Q.has('mes')?mes():Promise.resolve(app.innerHTML='<p class="hi"><b>Bienvenue</b> sur Global Pigeon Tracking</p><div class="home"><h1>Vous avez trouvé un pigeon ?</h1><p>Scannez le QR code de sa bague, ou saisissez son numéro.</p><form class="row"><input name="bague" required placeholder="Ex. 100 ou SN26-770284523"><button>Voir la fiche</button></form></div>')).catch(e=>app.textContent='Chargement impossible : '+e.message);
+if(!CONFIG.apiKey)app.textContent='Configuration Firebase à compléter dans index.html.';
+else{firebase.initializeApp(CONFIG);db=firebase.database();firebase.auth().onAuthStateChanged(async u=>{user=u;$('#cx').textContent=u?'Mon compte':'Connexion';admin=!!u&&!!await get('admins/'+u.uid).catch(()=>0);dlg.close();route()})}
+</script></body></html>
