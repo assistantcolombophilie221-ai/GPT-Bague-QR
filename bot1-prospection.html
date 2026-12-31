@@ -1,0 +1,85 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Prospection : Global Pigeon Tracking</title>
+<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0F172A;color:#fff;font:15px/1.45 system-ui,sans-serif}
+nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#1E293B}nav img{height:46px;width:46px;border-radius:50%}nav b{margin-right:auto}
+main{max-width:900px;margin:auto;padding:12px}section,details,.lead{background:#1E293B;border-radius:14px;padding:14px;margin:10px 0}h2,summary{font-size:1.05rem;margin:0;font-weight:700}summary{cursor:pointer}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:10px 0}label{font-size:.82rem;color:#94A3B8;display:block}
+input,select{width:100%;font:inherit;padding:9px;border-radius:8px;border:1px solid #475569;background:#0F172A;color:#fff}label input[type=checkbox]{width:auto}
+button{font:600 .9rem system-ui;border:0;border-radius:18px;padding:9px 14px;background:#0EA5E9;color:#0F172A;cursor:pointer;margin:3px 3px 0 0}.s{background:#334155;color:#fff}button.on{outline:2px solid #fff}
+.badge{border-radius:10px;padding:2px 9px;font-size:.75rem;color:#0F172A;font-weight:700}.a_contacter{background:#F59E0B}.envoye{background:#0EA5E9}.repondu{background:#10B981}
+small{color:#94A3B8;display:block;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0F172A;border-radius:8px;padding:10px;font:inherit;font-size:.85rem}
+.count{display:flex;gap:20px}.count b{font-size:1.6rem;color:#0EA5E9;display:block}</style></head><body>
+<nav><img src="logo.png" alt="Global Pigeon Tracking"><b>Prospection</b><small id="etat">Mode local</small><button id="auth" class="s">Connexion</button></nav>
+<main>
+<section class="count"><div><b id="ca">0</b>ajouts aujourd’hui</div><div><b id="ce">0</b>envois aujourd’hui</div></section>
+<details><summary>Mes liens</summary><form id="cfg"><div class="g">
+<label>Boutique en ligne<input name="boutique" placeholder="boutiqe-221.netlify.app"></label><label>Vidéo français<input name="fr" placeholder="Lien YouTube"></label><label>Vidéo anglais<input name="en" placeholder="Lien YouTube"></label><label>Vidéo wolof<input name="wo" placeholder="Lien TikTok ou YouTube"></label><label>Affiche des bagues QR<input name="affiche" placeholder="Lien de l’image"></label></div><button>Enregistrer les liens</button></form></details>
+<details><summary>Ajouter ou importer des prospects</summary><form id="add"><div class="g">
+<label>Nom (club, groupe, contact)<input name="nom" required maxlength="80"></label><label>Zone<select name="zone"></select></label><label>Canal<select name="canal"></select></label><label>E-mail, numéro ou lien<input name="contact" required maxlength="200"></label><label>Statut<select name="statut"></select></label></div><button>Ajouter</button></form>
+<label>Importer CSV ou JSON (colonnes : nom, zone, canal, contact, statut)<input type="file" id="file" accept=".csv,.json"></label></details>
+<section><h2>Message</h2><div id="langs"></div><label><input type="checkbox" id="ib" checked> Lien boutique</label><label><input type="checkbox" id="ia" checked> Affiche</label><pre id="apercu"></pre></section>
+<div class="g"><select id="fc"></select><select id="fz"></select><select id="fs"></select></div><div id="list"></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const CONFIG={apiKey:"AIzaSyCZJNi8_8VsdIvDyt-sZssCEXnW5LCX_5M",authDomain:"global-pigeon-tracking-9b3b7.firebaseapp.com",databaseURL:"https://global-pigeon-tracking-9b3b7-default-rtdb.europe-west1.firebasedatabase.app",projectId:"global-pigeon-tracking-9b3b7",appId:"1:1025293308461:web:216a472a4d8dcd39fd5ea4"};
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{alert('Stockage local plein')}};
+const Z=['SN','GM','FR','BE','CH'],C=['email','whatsapp','facebook'],S=['a_contacter','envoye','repondu'],IND={SN:'221',GM:'220',FR:'33',BE:'32',CH:'41'};
+let leads=load('p_leads',{}),cfg=load('p_cfg',{}),pend=load('p_pend',{}),lang='fr',admin=false,db=null,subs=[];
+const save=()=>{keep('p_leads',leads);keep('p_cfg',cfg);keep('p_pend',pend)};
+// Chaque écriture reste en attente sur l'appareil tant que Firebase ne l'a pas confirmée
+function push(path){if(!admin)return;const v=pend[path];db.ref(path).set(v).then(()=>{if(pend[path]===v){delete pend[path];save()}}).catch(e=>$('#etat').textContent='Refusé : '+e.message)}
+function write(path,v){pend[path]=v;save();push(path)}
+function setLead(id,l){if(l)leads[id]=l;else delete leads[id];write('leads_gpt/'+id,l);render()}
+const url=u=>{u=(u||'').trim();return !u?'':/^https?:\/\//i.test(u)?u:'https://'+u};
+function message(nom){
+ const en=lang==='en',v=url(cfg[lang]),b=$('#ib').checked&&url(cfg.boutique),a=$('#ia').checked&&url(cfg.affiche);
+ return [en?`Hello ${nom},`:`Bonjour ${nom},`,
+  en?'Global Pigeon Tracking QR rings: a low-cost alternative to GPS tags for identifying a found pigeon. No battery, instant scan, owner alert by e-mail. (No live GPS tracking.)':'Bagues QR Global Pigeon Tracking : une alternative économique aux balises GPS pour identifier un pigeon retrouvé. Zéro batterie, scan instantané, alerte e-mail au propriétaire. (Pas de suivi GPS en direct.)',
+  v&&(en?'Video: ':lang==='wo'?'Vidéo en wolof : ':'Vidéo : ')+v,b&&(en?'Shop: ':'Commander : ')+b,a&&(en?'Flyer: ':'Affiche : ')+a,
+  en?'Reply STOP to receive no more messages.':'Répondez STOP pour ne plus recevoir de message.'].filter(Boolean).join('\n\n')}
+const today=t=>t&&new Date(t).toDateString()===new Date().toDateString();
+function render(){
+ const all=Object.entries(leads);$('#ca').textContent=all.filter(x=>today(x[1].createdAt)).length;$('#ce').textContent=all.filter(x=>today(x[1].sentAt)).length;
+ $('#apercu').textContent=message('[nom]');
+ const f=['canal','zone','statut'].map((k,i)=>[k,$(['#fc','#fz','#fs'][i]).value]),l=all.filter(([,x])=>f.every(([k,v])=>!v||x[k]===v)).sort((a,b)=>b[1].createdAt-a[1].createdAt);
+ $('#list').innerHTML=l.slice(0,100).map(([id,x])=>`<div class="lead" data-id="${esc(id)}"><b>${esc(x.nom)}</b> <span class="badge ${S.includes(x.statut)?x.statut:''}">${esc(x.statut)}</span><small>${esc(x.zone)} · ${esc(x.canal)} · ${esc(x.contact)}${x.sentAt?' · envoyé le '+new Date(x.sentAt).toLocaleString('fr-FR'):''}</small>
+ <button data-a="email">Ouvrir E-mail</button><button data-a="whatsapp">Ouvrir WhatsApp</button><button data-a="facebook">Copier pour Facebook</button><button class="s" data-a="rep">A répondu</button><button class="s" data-a="del">Supprimer</button></div>`).join('')+(l.length>100?`<small>${l.length} résultats, 100 affichés.</small>`:l.length?'':'<small>Aucun prospect.</small>');
+}
+$('#list').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('[data-id]').dataset.id,x=leads[id],msg=message(x.nom),c=x.contact.trim();
+ if(a==='del'){if(confirm('Supprimer '+x.nom+' ?'))setLead(id,null);return}
+ if(a==='rep')return setLead(id,{...x,statut:'repondu'});
+ if(x.statut==='envoye'&&!confirm('Déjà contacté. Envoyer encore ?'))return;
+ if(a==='email'){if(!/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(c))return alert('Ce contact n’est pas une adresse e-mail.');location.href=`mailto:${c}?subject=${encodeURIComponent(lang==='en'?'QR rings for your pigeons':'Bagues QR pour vos pigeons')}&body=${encodeURIComponent(msg)}`}
+ if(a==='whatsapp'){let n=c.replace(/[^\d+]/g,'');if(n.length<8||/[a-z@]/i.test(c))return alert('Ce contact n’est pas un numéro.');if(n.startsWith('+'))n=n.slice(1);else if(n.startsWith('00'))n=n.slice(2);else if(!n.startsWith(IND[x.zone]))n=IND[x.zone]+n.replace(/^0/,'');window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`,'_blank','noopener')}
+ if(a==='facebook'){try{await navigator.clipboard.writeText(msg)}catch{return prompt('Copiez le message :',msg)}if(/^https:\/\/([\w-]+\.)?(facebook\.com|fb\.com|fb\.me)\//i.test(c))window.open(c,'_blank','noopener');else alert('Message copié.')}
+ setLead(id,{...x,statut:'envoye',sentAt:Date.now()})};
+function add(o){const clean=(v,n)=>String(v??'').trim().slice(0,n),low=v=>clean(v,20).toLowerCase(),zone=clean(o.zone,2).toUpperCase(),
+ l={nom:clean(o.nom,80),zone:Z.includes(zone)?zone:'SN',canal:C.includes(low(o.canal))?low(o.canal):'whatsapp',contact:clean(o.contact,200),statut:S.includes(low(o.statut))?low(o.statut):'a_contacter',createdAt:Date.now()};
+ if(!l.nom||!l.contact||Object.values(leads).some(x=>x.canal===l.canal&&x.contact.toLowerCase()===l.contact.toLowerCase()))return 0;
+ setLead(Date.now().toString(36)+Math.random().toString(36).slice(2,8),l);return 1}
+function csv(t){const sep=t.split('\n')[0].includes(';')?';':',',rows=[[]];let v='',q=false;t=t.replace(/^\uFEFF/,'').replace(/\r/g,'');
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){v+='"';i++}else if(c==='"')q=false;else v+=c}else if(c==='"')q=true;else if(c===sep||c==='\n'){rows.at(-1).push(v);v='';if(c==='\n')rows.push([])}else v+=c}
+ rows.at(-1).push(v);let h=['nom','zone','canal','contact','statut'];if(rows[0].map(x=>x.trim().toLowerCase()).includes('contact'))h=rows.shift().map(x=>x.trim().toLowerCase());
+ return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))}
+$('#file').onchange=async e=>{try{const f=e.target.files[0],t=await f.text(),d=f.name.toLowerCase().endsWith('.json')?JSON.parse(t):csv(t),n=d.slice(0,500).reduce((s,o)=>s+add(o||{}),0);alert(`${n} prospect(s) ajouté(s), ${d.length-n} ignoré(s).`)}catch{alert('Fichier illisible.')}e.target.value=''};
+$('#add').onsubmit=e=>{e.preventDefault();add(Object.fromEntries(new FormData(e.target)))?e.target.reset():alert('Ce contact existe déjà.')};
+$('#cfg').onsubmit=e=>{e.preventDefault();cfg=Object.fromEntries(new FormData(e.target));write('prospection_config',cfg);render();alert('Liens enregistrés.')};
+const fillCfg=()=>{for(const i of $('#cfg').querySelectorAll('input'))i.value=cfg[i.name]||''};
+const opts=(el,list,all)=>el.innerHTML=(all?`<option value="">${all}</option>`:'')+list.map(v=>`<option>${v}</option>`).join('');
+opts($('[name=zone]'),Z);opts($('[name=canal]'),C);opts($('[name=statut]'),S);opts($('#fc'),C,'Tous les canaux');opts($('#fz'),Z,'Toutes les zones');opts($('#fs'),S,'Tous les statuts');
+for(const id of['fc','fz','fs','ib','ia'])$('#'+id).onchange=render;
+for(const [k,n] of [['fr','FR'],['en','EN'],['wo','Wolof']]){const b=document.createElement('button');b.textContent=n;b.className='s'+(k===lang?' on':'');b.onclick=()=>{lang=k;for(const x of $('#langs').children)x.classList.toggle('on',x===b);render()};$('#langs').append(b)}
+fillCfg();render();
+if(window.firebase){firebase.initializeApp(CONFIG);db=firebase.database();
+ $('#auth').onclick=()=>firebase.auth().currentUser?firebase.auth().signOut():firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert(e.message));
+ firebase.auth().onAuthStateChanged(async u=>{subs.forEach(r=>r.off());subs=[];admin=false;$('#auth').textContent=u?'Déconnexion':'Connexion';
+  if(u)admin=!!(await db.ref('admins/'+u.uid).get().then(s=>s.val()).catch(()=>false));
+  $('#etat').textContent=admin?'Synchronisé avec Firebase':u?'Compte non administrateur : mode local':'Mode local';if(!admin)return;
+  Object.keys(pend).forEach(push);
+  const on=(p,fn)=>{const r=db.ref(p);subs.push(r);r.on('value',s=>{fn(s.val()||{});save();render()})};
+  on('leads_gpt',v=>{leads=v;for(const [p,x] of Object.entries(pend))if(p.startsWith('leads_gpt/'))x?leads[p.slice(10)]=x:delete leads[p.slice(10)]});
+  on('prospection_config',v=>{cfg=pend.prospection_config||v;fillCfg()});
+ });
+}else $('#etat').textContent='Hors ligne : mode local';
+</script></body></html>
