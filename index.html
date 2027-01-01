@@ -1,16 +1,16 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pigeon égaré : bague QR</title><meta name="theme-color" content="#ffffff">
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap"><link rel="apple-touch-icon" href="logo.png">
 <style>
 :root{--b:#1d8fca;--c:#e8f6fd;--t:#15293b}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#fff;color:var(--t);font:16px/1.45 system-ui,sans-serif}
-header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:2px solid var(--b)}
-header img{width:48px;height:48px;border-radius:50%}#pro{margin-left:auto;border-radius:50%;width:40px;height:40px;padding:8px}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:2px solid var(--b);background:#fff}
+header img{width:48px;height:48px;border-radius:50%;object-fit:cover}#pro{margin-left:auto;border-radius:50%;width:40px;height:40px;padding:8px}
 main{max-width:720px;margin:auto;padding:16px}h1{font-size:1.4rem}
 button,.btn{font:inherit;font-weight:600;background:var(--b);color:#fff;border:1px solid var(--b);border-radius:20px;padding:8px 14px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center;text-decoration:none}
 .o{background:#fff;color:var(--t)}svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
-input,select{font:inherit;width:100%;padding:10px;border:1px solid #bfd3df;border-radius:8px;background:#fff}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid #bfd3df;border-radius:8px;background:#fff;color:var(--t)}
 input:focus{outline:2px solid var(--b)}label{display:block;margin:10px 0;font-weight:600}label input[type=checkbox]{width:auto}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:520px){.g{grid-template-columns:1fr}}
 dt{font-size:.85rem;color:#587084}dd{margin:0 0 10px;font-weight:700;font-size:1.15rem}
@@ -18,7 +18,7 @@ dt{font-size:.85rem;color:#587084}dd{margin:0 0 10px;font-weight:700;font-size:1
 .badge{background:var(--c);border:1px solid var(--b);border-radius:20px;padding:4px 10px;font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
 .li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #dde8ee;padding:8px 0;align-items:center}
-dialog{border:2px solid var(--b);border-radius:14px;max-width:340px}
+dialog{border:2px solid var(--b);border-radius:14px;max-width:340px;background:#fff;color:var(--t)}
 .sheet{display:grid;grid-template-columns:repeat(4,50mm);grid-auto-rows:28.5mm;width:200mm;background:#fff;color:#000}
 .tag{border:.2mm dashed #555;display:flex;align-items:center;gap:1.5mm;padding:2mm;overflow:hidden}
 .qr{width:23mm;height:23mm;flex:none}.qr svg{width:100%;height:100%}
@@ -28,9 +28,9 @@ dialog{border:2px solid var(--b);border-radius:14px;max-width:340px}
 #dl{font-size:.85rem;padding:5px 10px}#cx{margin-left:auto;color:#1d4ed8;font-weight:600;white-space:nowrap}#pro{margin-left:0!important;flex:none}
 .hi{font:700 1.5rem/1.3 Poppins,system-ui,sans-serif;color:#0f172a;margin:4px 0;animation:in .6s ease-out both}.hi b{color:#0ea5e9}@keyframes in{from{opacity:0;transform:translateY(8px)}}
 .home{margin-top:48px}canvas{max-width:100%}.sheet{display:block;width:200mm;background:#fff}.sheet>div{display:grid;grid-template-columns:repeat(8,22mm);grid-auto-rows:6.5mm;gap:1.5mm 2mm;justify-content:center}.sheet svg{display:block;width:22mm;height:6.5mm}.cal{width:50mm;border-top:.3mm solid #000;font:5pt Arial;margin:0 0 1mm 4mm}
-@media screen{:root{--b:#0EA5E9;--c:#1e293b;--t:#fff;color-scheme:dark}body{background:#0F172A;color:#fff}input,select,.o,dialog{background:#1e293b;color:#fff;border-color:#475569}.hi,.hi b{color:#fff}.hi b{color:#38bdf8}#cx{color:#38bdf8}dt,.note{color:#94a3b8}.li{border-color:#334155}button:not(.o),.btn:not(.o){color:#0F172A}}.note{font-size:.85rem}
+.note{font-size:.85rem;color:#587084}
 </style></head><body>
-<header><img src="icon-192.png" alt="Global Pigeon Tracking">
+<header><img src="/logo.png" alt="Global Pigeon Tracking">
 <button id="dl"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Téléchargement</button>
 <a id="cx" href="#">Connexion</a><button id="pro" class="o" aria-label="Profil"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button></header>
 <main id="app">Chargement…</main>
@@ -119,7 +119,7 @@ async function panel(){
   if(!ids.length||ids.length>1000||!ids.every(okId))return alert('Plage non valide (1 à 1000 bagues ; lettres, chiffres, - et _).');
   await load();const add={};ids.forEach(i=>{if(!all[i])add[i]='libre'});
   if(Object.keys(add).length)await db.ref('bagues').update(add);
-  let h='';for(let p=0;p<ids.length;p+=280)h+='<div class="sheet"><div class="cal">Contrôle : ce trait doit mesurer 50 mm</div><div>'+ids.slice(p,p+280).map(i=>label(i,'/icon-192.png')).join('')+'</div></div>';
+  let h='';for(let p=0;p<ids.length;p+=280)h+='<div class="sheet"><div class="cal">Contrôle : ce trait doit mesurer 50 mm</div><div>'+ids.slice(p,p+280).map(i=>label(i,'/logo.png')).join('')+'</div></div>';
   $('#prev').innerHTML=h;load()};
 }
 const FL={SN:['#00853f','#fdef42','#e31b23'],ML:['#14b53a','#fcd116','#ce1126'],CI:['#f77f00','#fff','#009e60'],FR:['#002395','#fff','#ed2939'],BE:['#000','#fdda24','#ef3340']};
@@ -138,7 +138,7 @@ function label(id,logo){
 }
 let logoData;
 async function preview(){
- if(!logoData){const i=new Image();i.src='/icon-192.png';await i.decode();const c=document.createElement('canvas');c.width=c.height=96;c.getContext('2d').drawImage(i,0,0,96,96);logoData=c.toDataURL()}
+ if(!logoData){const i=new Image();i.src='/logo.png';await i.decode();const c=document.createElement('canvas');c.width=c.height=96;c.getContext('2d').drawImage(i,0,0,96,96);logoData=c.toDataURL()}
  const v=n=>document.querySelector(`[name=${n}]`).value.trim();
  const mm=+/scale\(([\d.]+)/.exec(label(v('pre')+v('a'),logoData))[1]/10;
  $('#qi').textContent=`Taille d’un carré du QR : ${mm.toFixed(2).replace('.',',')} mm. ${mm>=.24?'Correct, à vérifier par un essai.':'Petit : choisissez une adresse plus courte.'}`;
